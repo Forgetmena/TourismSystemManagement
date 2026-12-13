@@ -1,0 +1,20 @@
+test_dijkstra_weights_and_unreachable (test_system.AlgorithmTests.test_dijkstra_weights_and_unreachable) ... ok
+test_hash_collision_resize (test_system.AlgorithmTests.test_hash_collision_resize) ... ok
+test_heap_sort_topk_randomized (test_system.AlgorithmTests.test_heap_sort_topk_randomized) ... ok
+test_huffman_roundtrips_and_corruption (test_system.AlgorithmTests.test_huffman_roundtrips_and_corruption) ... ok
+test_text_index_dynamic_and_exact (test_system.AlgorithmTests.test_text_index_dynamic_and_exact) ... ok
+test_tsp_against_exhaustive_asymmetric (test_system.AlgorithmTests.test_tsp_against_exhaustive_asymmetric) ... ok
+test_animation_offline_real_gif (test_system.IntegrationTests.test_animation_offline_real_gif) ... ok
+test_dataset_roundtrip_validation (test_system.IntegrationTests.test_dataset_roundtrip_validation) ... ok
+test_diary_crud_index_compression_permissions_persistence (test_system.IntegrationTests.test_diary_crud_index_compression_permissions_persistence) ... ok
+test_exact_title_does_not_scan_all_diary_ids (test_system.IntegrationTests.test_exact_title_does_not_scan_all_diary_ids) ... ok
+test_fixture_scale_all_destinations (test_system.IntegrationTests.test_fixture_scale_all_destinations) ... ok
+test_multiuser_http_and_auth (test_system.IntegrationTests.test_multiuser_http_and_auth) ... ok
+test_photo_animation_and_model_protocol_with_local_mock (test_system.IntegrationTests.test_photo_animation_and_model_protocol_with_local_mock) ... ok
+test_recommend_topk (test_system.IntegrationTests.test_recommend_topk) ... ok
+test_routes_nearby_congestion (test_system.IntegrationTests.test_routes_nearby_congestion) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 9.221s
+
+OK

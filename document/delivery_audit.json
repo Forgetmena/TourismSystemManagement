@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-10",
+  "platform": "Windows x64",
+  "database": {
+    "destinations": 220,
+    "nodes": 22000,
+    "edges": 108900,
+    "users": 12,
+    "diaries": 440
+  },
+  "unit_integration_tests": 15,
+  "browser_checks": 9,
+  "real_model_calls": "not run; credentials unavailable",
+  "maps": "synthetic",
+  "report_pages": 24,
+  "exe_sha256": "ff54a913c6042346dc77557b39efbe07828af99de111d935bce76e3a829a303e"
+}

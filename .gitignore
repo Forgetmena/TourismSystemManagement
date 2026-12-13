@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+data/
+_build/
+_verification/
+_reference/
+旅游系统交付/
+*.zip
+.env
+.env.*
+!.env.example
+*.log
+.venv/
+*.db
+*.db-wal
+*.db-shm

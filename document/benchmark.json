@@ -1,0 +1,181 @@
+{
+  "environment": {
+    "python": "3.13.12 | packaged by Anaconda, Inc. | (main, Feb 24 2026, 16:05:56) [MSC v.1942 64 bit (AMD64)]",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "processor": "Intel64 Family 6 Model 140 Stepping 2, GenuineIntel",
+    "seed": 20261210,
+    "timing": "median perf_counter_ns; milliseconds; no universal speed claims"
+  },
+  "topk": [
+    {
+      "n": 1000,
+      "k": 10,
+      "heap_ms": 0.4572,
+      "full_merge_ms": 1.8945,
+      "equal": true
+    },
+    {
+      "n": 10000,
+      "k": 10,
+      "heap_ms": 4.3591,
+      "full_merge_ms": 31.549,
+      "equal": true
+    },
+    {
+      "n": 100000,
+      "k": 10,
+      "heap_ms": 41.9584,
+      "full_merge_ms": 509.8335,
+      "equal": true
+    }
+  ],
+  "shortest_path": [
+    {
+      "dest": 1,
+      "strategy": "distance",
+      "mode": "walk",
+      "vertices": 100,
+      "edges": 495,
+      "dijkstra_ms": 0.326,
+      "bellman_ms": 0.4587,
+      "equal": true
+    },
+    {
+      "dest": 1,
+      "strategy": "time",
+      "mode": "walk",
+      "vertices": 100,
+      "edges": 495,
+      "dijkstra_ms": 0.6657,
+      "bellman_ms": 2.0971,
+      "equal": true
+    },
+    {
+      "dest": 1,
+      "strategy": "time",
+      "mode": "mixed",
+      "vertices": 100,
+      "edges": 495,
+      "dijkstra_ms": 0.7039,
+      "bellman_ms": 3.1676,
+      "equal": true
+    },
+    {
+      "dest": 8,
+      "strategy": "distance",
+      "mode": "walk",
+      "vertices": 100,
+      "edges": 495,
+      "dijkstra_ms": 0.4178,
+      "bellman_ms": 0.6865,
+      "equal": true
+    },
+    {
+      "dest": 8,
+      "strategy": "time",
+      "mode": "walk",
+      "vertices": 100,
+      "edges": 495,
+      "dijkstra_ms": 0.5133,
+      "bellman_ms": 2.0452,
+      "equal": true
+    },
+    {
+      "dest": 8,
+      "strategy": "time",
+      "mode": "mixed",
+      "vertices": 100,
+      "edges": 495,
+      "dijkstra_ms": 1.0044,
+      "bellman_ms": 1.3176,
+      "equal": true
+    }
+  ],
+  "tour": [
+    {
+      "targets": 4,
+      "heuristic_ms": 0.0397,
+      "heuristic_cost": 2586.41,
+      "exact_ms": 0.0434,
+      "exact_cost": 2586.41,
+      "gap_percent": 0.0,
+      "exhaustive_ms": 0.0465,
+      "exact_matches_exhaustive": true
+    },
+    {
+      "targets": 8,
+      "heuristic_ms": 0.2362,
+      "heuristic_cost": 3832.3,
+      "exact_ms": 3.713,
+      "exact_cost": 3832.3,
+      "gap_percent": 0.0,
+      "exhaustive_ms": 226.4915,
+      "exact_matches_exhaustive": true
+    },
+    {
+      "targets": 12,
+      "heuristic_ms": 2.3453,
+      "heuristic_cost": 4482.45,
+      "exact_ms": 172.2125,
+      "exact_cost": 4364.39,
+      "gap_percent": 2.705
+    },
+    {
+      "targets": 18,
+      "heuristic_ms": 1.5715,
+      "heuristic_cost": 5188.81
+    }
+  ],
+  "search": [
+    {
+      "n": 10000,
+      "query": "编号9876",
+      "matches": 1,
+      "index_ms": 0.0483,
+      "scan_ms": 1.0202,
+      "equal": true
+    },
+    {
+      "n": 10000,
+      "query": "自然",
+      "matches": 10000,
+      "index_ms": 122.383,
+      "scan_ms": 2.0292,
+      "equal": true
+    },
+    {
+      "n": 10000,
+      "query": "城市25",
+      "matches": 100,
+      "index_ms": 1.7351,
+      "scan_ms": 2.4356,
+      "equal": true
+    }
+  ],
+  "compression": [
+    {
+      "raw_bytes": 9,
+      "huffman_bytes": 59,
+      "huffman_ms": 0.1978,
+      "zlib_bytes": 18,
+      "zlib_ms": 0.0174,
+      "note": "zlib仅作基线，应用存储使用手写Huffman；Huffman含频率表"
+    },
+    {
+      "raw_bytes": 327,
+      "huffman_bytes": 603,
+      "huffman_ms": 1.7627,
+      "zlib_bytes": 275,
+      "zlib_ms": 0.0133,
+      "note": "zlib仅作基线，应用存储使用手写Huffman；Huffman含频率表"
+    },
+    {
+      "raw_bytes": 6540,
+      "huffman_bytes": 5020,
+      "huffman_ms": 4.1303,
+      "zlib_bytes": 324,
+      "zlib_ms": 0.0315,
+      "note": "zlib仅作基线，应用存储使用手写Huffman；Huffman含频率表"
+    }
+  ]
+}
