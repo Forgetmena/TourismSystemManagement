@@ -18,6 +18,25 @@ from app import make_server
 
 
 class AlgorithmTests(unittest.TestCase):
+    def test_branch_bound_directed_matches_dp_and_budget(self):
+        from branch_bound import exact_cycle
+        rng=random.Random(31)
+        for n in (4,6,8,10):
+            for _ in range(4):
+                matrix=[[rng.randrange(1,90) if i!=j else 0 for i in range(n)] for j in range(n)]
+                order,cost,_=exact_cycle(matrix)
+                self.assertEqual(cost,tour(matrix)[1])
+                self.assertEqual(sorted(order[1:-1]),list(range(1,n)))
+        with self.assertRaisesRegex(ValueError,'尚未证明'):exact_cycle(matrix,0)
+
+    def test_short_postings_and_noncontiguous_false_positive(self):
+        index=TextIndex()
+        index.add(1,'北京 北方 风景')
+        index.add(2,'北京京北 风景')
+        self.assertEqual(index.find('京 风景'),{1,2})
+        self.assertEqual(index.find('北京北'),set())
+        self.assertEqual(index.find('京京北'),{2})
+
     def test_hash_collision_resize(self):
         h = HashMap(4)
         for i in range(2000): h.put('标题' + str(i), i)
@@ -86,6 +105,26 @@ class AlgorithmTests(unittest.TestCase):
 
 
 class IntegrationTests(unittest.TestCase):
+    def test_more_than_twelve_exact_and_explicit_approximation(self):
+        targets=list(range(1,14))
+        for method,optimal in [('auto',True),('heuristic',False)]:
+            r=self.service.route(1,0,targets,'time','mixed',8,method)
+            self.assertEqual(r['optimal'],optimal)
+            self.assertEqual(r['order'][0],r['order'][-1])
+            self.assertEqual(sorted(r['order'][1:-1]),targets)
+            self.assertTrue(all(e['mode'] in e['modes'] for e in r['segments']))
+
+    def test_destination_text_and_paging(self):
+        s=self.service
+        first=s.diary_list('','',0,'heat',10,self.user,'北京',1)
+        second=s.diary_list('','',0,'heat',10,self.user,'北京',2)
+        self.assertEqual(first['total'],22)
+        a=first['items']+second['items']
+        self.assertEqual(len({d['id'] for d in a}),20)
+        self.assertTrue(all('北京' in d['destination'] for d in a))
+        self.assertEqual([d['heat'] for d in a],sorted([d['heat'] for d in a],reverse=True))
+        self.assertEqual(s.diary_list('','',0,'rating',10,self.user,'北京·湖畔公园')['total'],2)
+
     @classmethod
     def setUpClass(cls):
         cls.temp=tempfile.TemporaryDirectory();cls.service=TravelService(cls.temp.name)
@@ -111,7 +150,8 @@ class IntegrationTests(unittest.TestCase):
     def test_recommend_topk(self):
         s=self.service
         r=s.recommend('北京 摄影','','heat',10,self.user)
-        self.assertTrue(all('北京' in d['name'] and '摄影' in d['tags'] for d in r['items']))
+        self.assertTrue(all(d['city']=='北京' and '摄影' in d['tags'] for d in r['items']))
+        self.assertIn('颐和园', {d['name'] for d in s.recommend('北京 摄影','景区','heat',100,self.user)['items']})
         for sort in ['heat','rating','interest']:
             expected=sorted(s.destinations.values(),key=lambda d:s.rank_key(d,sort,self.user),reverse=True)[:10]
             self.assertEqual([d['id'] for d in s.recommend('','',sort,10,self.user)['items']],[d['id'] for d in expected])
@@ -200,10 +240,10 @@ class IntegrationTests(unittest.TestCase):
                 self.send_response(200);self.send_header('Content-Length',str(len(raw)));self.end_headers();self.wfile.write(raw)
         server=HTTPServer(('127.0.0.1',0),Mock);threading.Thread(target=server.serve_forever,daemon=True).start()
         try:
-            with patch.dict(os.environ,{'TRAVEL_AI_KEY':'mock-not-real','TRAVEL_AI_MODEL':'local-test','TRAVEL_AI_BASE_URL':f'http://127.0.0.1:{server.server_port}'}):
+            with patch.dict(os.environ,{'DEEPSEEK_API_KEY':'','TRAVEL_AI_KEY':'mock-not-real','TRAVEL_AI_MODEL':'local-test','TRAVEL_AI_BASE_URL':f'http://127.0.0.1:{server.server_port}'}):
                 raw,scenes=animation.render('一段旅程',[(photo,'image/png')],'model')
                 self.assertEqual(len(scenes),4);self.assertTrue(raw.startswith(b'GIF'))
-                self.assertTrue(captured[0]['messages'][0]['content'][1]['image_url']['url'].startswith('data:image/png;base64,'))
+                self.assertTrue(captured[0]['messages'][0]['content'][1]['image_url']['url'].startswith('data:image/jpeg;base64,'))
         finally:server.shutdown();server.server_close()
 
     def test_dataset_roundtrip_validation(self):

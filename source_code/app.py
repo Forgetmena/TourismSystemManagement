@@ -1,5 +1,6 @@
 """Loopback-only local web application. Python 3.10+ / portable Windows build."""
 import argparse
+import getpass
 import base64
 import hmac
 import json
@@ -71,8 +72,8 @@ def make_server(service, port=8765):
                     return self.respond({'error': 'Host不受信任'}, 403)
                 parsed = urlparse(self.path)
                 path = parsed.path
-                if not post and path in ('/', '/app.js', '/style.css'):
-                    file = STATIC / {'/': 'index.html', '/app.js': 'app.js', '/style.css': 'style.css'}[path]
+                if not post and path in ('/', '/app.js', '/osm.js', '/style.css'):
+                    file = STATIC / ('index.html' if path == '/' else path[1:])
                     return self.respond(file.read_bytes(), mime=mimetypes.guess_type(file)[0] + '; charset=utf-8')
                 if path == '/favicon.ico': return self.respond(b'', 204, 'image/x-icon')
                 if post:
@@ -124,6 +125,8 @@ def make_server(service, port=8765):
                     return self.respond({'id': mid, 'url': '/media/' + mid, 'scenes': scenes, 'provider': p.get('provider', 'offline')})
                 with service.lock:
                     if not post and path == '/api/me': result = user
+                    elif not post and path == '/api/catalog':
+                        result = [{'id': d['id'], 'name': d['name'], 'osm':bool(d.get('osm'))} for d in service.destinations.values()]
                     elif not post and path == '/api/stats': result = service.stats()
                     elif not post and path == '/api/ai-config': result = animation.config()
                     elif not post and path == '/api/destinations':
@@ -138,7 +141,7 @@ def make_server(service, port=8765):
                     elif post and path == '/api/visit': result = service.visit(int(p['dest_id']))
                     elif not post and path == '/api/diaries':
                         sort = p.get('sort', 'heat'); self.sort_check(sort)
-                        result = service.diary_list(p.get('q', ''), p.get('title', ''), int(p.get('dest_id', 0)), sort, self.limit(p), user)
+                        result = service.diary_list(p.get('q', ''), p.get('title', ''), int(p.get('dest_id', 0)), sort, self.limit(p), user, p.get('destination', ''), int(p.get('page', 1)))
                     elif not post and path == '/api/diary': result = service.diary_get(int(p['id']), user)
                     elif post and path == '/api/diary': result = service.diary_save(user, p)
                     elif post and path == '/api/diary/delete': result = service.diary_delete(int(p['id']), user)
@@ -187,7 +190,15 @@ def main():
     parser.add_argument('--port', type=int, default=8765)
     parser.add_argument('--data-dir', default=None)
     parser.add_argument('--no-browser', action='store_true')
+    parser.add_argument('--deepseek', action='store_true',help='Prompt for a session-only DeepSeek key')
     args = parser.parse_args()
+    if args.deepseek:
+        if not sys.stdin.isatty():
+            raise SystemExit('请在交互式终端中输入密钥。')
+        token = getpass.getpass('DeepSeek API Key (hidden, Enter to skip): ').strip()
+        if token: animation.set_session_key(token)
+    elif 'DEEPSEEK_API_KEY' in os.environ:
+        animation.set_session_key(os.environ.pop('DEEPSEEK_API_KEY'))
     base = Path(sys.executable).parent if getattr(sys, 'frozen', False) else Path(__file__).resolve().parent.parent
     directory = args.data_dir or os.environ.get('TRAVEL_DATA_DIR') or str(base / 'data')
     service = TravelService(directory)

@@ -6,7 +6,7 @@ import sqlite3
 import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from data import create_database,FACILITIES
+from data import create_database,FACILITIES,OSM_FACILITIES
 
 
 def validate(entry):
@@ -21,7 +21,7 @@ def validate(entry):
     ids={n['id'] for n in nodes}
     if len(ids)!=len(nodes) or any(not isinstance(i,int) or i<0 for i in ids):raise ValueError('节点ID须为不重复的非负整数')
     if sum(n['category']=='建筑' for n in nodes)<20:raise ValueError('每处至少20栋建筑')
-    facilities=[n for n in nodes if n['category'] in FACILITIES]
+    facilities=[n for n in nodes if n['category'] in FACILITIES+OSM_FACILITIES]
     if len(facilities)<50 or len({n['category'] for n in facilities})<10:raise ValueError('每处至少50个设施与10种受支持设施类别')
     physical={tuple(sorted((e['u'],e['v']))) for e in edges}
     if len(physical)<200:raise ValueError('每处至少200对不同道路端点')
@@ -62,6 +62,7 @@ def main():
             with db:
                 for entry in entries:
                     d=entry['destination'];i=d['id']
+                    db.execute('DELETE FROM meta WHERE key=?',(f'osm:{i}',))
                     db.execute('INSERT OR REPLACE INTO destinations VALUES(?,?,?,?,?,?,?,?)',(i,d['name'],d['kind'],d['city'],json.dumps(d['tags'],ensure_ascii=False),d['heat'],d['rating'],d['description']))
                     db.execute('DELETE FROM nodes WHERE dest_id=?',(i,));db.execute('DELETE FROM edges WHERE dest_id=?',(i,))
                     db.executemany('INSERT INTO nodes VALUES(?,?,?,?,?,?,?)',[(i,n['id'],n['name'],n['category'],n['x'],n['y'],n.get('description','导入节点')) for n in entry['nodes']])

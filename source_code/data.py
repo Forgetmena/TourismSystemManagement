@@ -1,4 +1,5 @@
-"""Reproducible teaching fixtures. All names, ratings and roads are simulated."""
+"""Reproducible teaching fixtures and offline OSM-derived destinations."""
+import real_maps
 import hashlib
 import json
 import math
@@ -9,6 +10,28 @@ from algorithms import huffman_compress
 
 FACILITIES = ['超市', '卫生间', '餐厅', '咖啡馆', '商店', '图书馆', '食堂', '银行', '医务室', '停车场', '游客中心', '饮水处']
 TAGS = ['自然', '人文', '摄影', '美食', '运动', '校园']
+OSM_FACILITIES = ['长椅','休息亭','快餐店','游船码头','自动售货机','租船点','警务站','餐饮区','自行车停车点','取款机','医院','邮局','充电站','快递柜','邮筒','药店','便利店','书店','洗衣店','售货亭','纪念品店','售票点','面包店','理发店','冰淇淋店']
+INTRO = {
+    '南入口':'步行游览的起点，也可在外围环线换乘电瓶车。','观景台':'沿高台眺望园区，适合拍摄日出和远景。',
+    '湖心亭':'临湖休憩点，适合观察水面倒影和水鸟。','古树园':'林荫步道穿过老树群，适合安静慢行。',
+    '展览馆':'室内展区介绍园区沿革，可与纪念馆串联参观。','钟楼':'园区地标，可作为团队集合点。',
+    '石桥':'步行穿过桥面可观察两侧水景。','文化长廊':'沿廊陈列地方故事和传统工艺介绍。',
+    '荷塘':'夏季可近距离观察荷叶和水生植物。','竹林':'竹径遮阴，适合午后短途步行。',
+    '纪念馆':'通过图文展陈了解园区历史。','山水园':'以叠石和水景为主题的庭园。',
+    '风雨亭':'临时避雨、整理行程的休息点。','日晷广场':'可观察日影方向，适合自然科学主题游览。',
+    '艺术馆':'室内展出绘画、雕塑与装置作品。','花圃':'季节花卉集中种植区，适合拍摄植物特写。',
+    '木栈道':'沿水边铺设的木质步道，适合慢行。','北入口':'北侧进出园区的步行通道。',
+    '音乐台':'小型户外表演空间，周边设有休憩区域。','水榭':'临水建筑，可从廊下欣赏园景。',
+    '南校门':'校园参观的常用集合点，沿主路可达教学区。','校史馆':'通过校史档案与实物展陈了解办学历程。',
+    '图书馆':'提供阅览和自习空间。','体育馆':'室内运动和赛事活动场地。','计算机楼':'计算机学科教学与实验场所。',
+    '创新中心':'展示学生科技作品与实验项目。','礼堂':'校园典礼、演出与大型报告的举办场地。'
+}
+
+def node_intro(name, category, kind, row):
+    topic=INTRO.get(name, INTRO.get(category))
+    if not topic and category=='建筑':
+        topic = '学生生活区，参观路线沿楼外道路通行。' if '宿舍' in name else f'校园参观点，可在地图中查询从此处到校史馆的步行路线。'
+    return f'{name}位于{kind}第{row+1}区。'+(topic or '可作为步行路线的起点或目的地。')
 SCHEMA = '''
 PRAGMA journal_mode=WAL;
 CREATE TABLE IF NOT EXISTS destinations(id INTEGER PRIMARY KEY,name TEXT,kind TEXT,city TEXT,tags TEXT,heat INTEGER,rating REAL,description TEXT);
@@ -31,6 +54,7 @@ def create_database(path):
     conn = sqlite3.connect(path)
     conn.executescript(SCHEMA)
     if conn.execute('SELECT COUNT(*) FROM destinations').fetchone()[0]:
+        real_maps.install(conn)
         conn.close(); return
     rng = random.Random(20261210)
     cities = ['北京', '上海', '杭州', '南京', '苏州', '成都', '重庆', '武汉', '西安', '长沙', '广州', '深圳', '厦门', '青岛', '济南', '天津', '昆明', '大理', '桂林', '福州']
@@ -54,7 +78,7 @@ def create_database(path):
                     node_name = f'{category}{(i - 20) // len(FACILITIES) + 1}号'
                 else:
                     category, node_name = '路口', f'路口{i - 79}'
-                conn.execute('INSERT INTO nodes VALUES(?,?,?,?,?,?,?)', (ident, i, node_name, category, col * 100 + rng.uniform(-10, 10) + 30, row * 100 + rng.uniform(-10, 10) + 30, f'{node_name}，位于模拟{kind}第{row + 1}区。'))
+                conn.execute('INSERT INTO nodes VALUES(?,?,?,?,?,?,?)', (ident, i, node_name, category, col * 100 + rng.uniform(-10, 10) + 30, row * 100 + rng.uniform(-10, 10) + 30, node_intro(node_name, category, kind, row)))
             coords = dict((i, (x, y)) for i, x, y in conn.execute('SELECT id,x,y FROM nodes WHERE dest_id=?', (ident,)))
             for i in range(100):
                 row, col = divmod(i, 10)
@@ -84,7 +108,9 @@ def create_database(path):
         for user in range(1, 5):
             conn.execute('INSERT INTO ratings VALUES(?,?,?)', (user, i, rng.randint(3, 5)))
     conn.execute("INSERT INTO meta VALUES('schema','1')")
-    conn.commit(); conn.close()
+    conn.commit()
+    real_maps.install(conn)
+    conn.close()
 
 
 if __name__ == '__main__':

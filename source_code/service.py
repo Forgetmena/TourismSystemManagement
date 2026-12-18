@@ -6,7 +6,8 @@ import threading
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from algorithms import HashMap, TextIndex, Graph, top_k, merge_sort, tour, huffman_compress, huffman_decompress
-from data import create_database, password_hash, FACILITIES, TAGS
+from data import create_database, password_hash, FACILITIES, OSM_FACILITIES, TAGS
+import real_maps
 
 
 def now():
@@ -31,8 +32,12 @@ class TravelService:
             self.users.put(row['username'], dict(row))
         for row in self.db.execute('SELECT * FROM destinations'):
             d = dict(row); d['tags'] = json.loads(d['tags'])
+            site = real_maps.metadata(self.db,d['id'])
+            if site:
+                d.update(osm=True, node_count=site['node_count'])
             self.destinations[d['id']] = d
-            self.dest_index.add(d['id'], ' '.join([d['name'], d['kind'], d['city']] + d['tags']))
+            alias={221:'北邮 BUPT',222:'北大 PKU',223:'Summer Palace'}.get(d['id'],'') if site else ''
+            self.dest_index.add(d['id'], ' '.join([d['name'], d['kind'], d['city'],alias] + d['tags']))
             ids = self.kind_index.get(d['kind'], set()); ids.add(d['id']); self.kind_index.put(d['kind'], ids)
         scores = {r['diary_id']: (r['total'], r['n']) for r in self.db.execute('SELECT diary_id,SUM(score) total,COUNT(*) n FROM ratings GROUP BY diary_id')}
         for row in self.db.execute('SELECT * FROM diaries'):
@@ -118,7 +123,9 @@ class TravelService:
 
     def map_data(self, dest_id):
         graph = self.graph(dest_id)
-        return {'destination': self.destinations[dest_id], 'nodes': list(graph.nodes.values()), 'edges': graph.edges, 'categories': FACILITIES, 'source': '课程模拟道路，不用于实地导航'}
+        base = real_maps.metadata(self.db,dest_id)
+        categories = [c for c in FACILITIES+OSM_FACILITIES if graph.categories.get(c)]
+        return {'destination': self.destinations[dest_id], 'nodes': list(graph.nodes.values()), 'edges': graph.edges, 'categories': categories, 'basemap':base, 'source': '© OpenStreetMap contributors · ODbL 1.0' if base else '课程模拟道路，不用于实地导航'}
 
     def node_search(self, dest_id, query):
         g = self.graph(dest_id)
@@ -140,13 +147,15 @@ class TravelService:
         targets = list(dict.fromkeys(targets))
         targets = [i for i in targets if i != start]
         if not targets: raise ValueError('请选择至少一个不同于起点的目标')
+        if method not in ('auto', 'loop', 'heuristic'): raise ValueError('未知路线算法')
         if len(targets) > 30: raise ValueError('一次最多规划30个目标')
         if start not in g.nodes or any(t not in g.nodes for t in targets): raise ValueError('路线节点不存在')
         roots = [start] + targets
-        all_paths = [g.dijkstra(i, strategy, mode, hour) for i in roots]
         if len(targets) == 1 and method != 'loop':
+            all_paths = [g.dijkstra(start, strategy, mode, hour)]
             order, algorithm = [0, 1], '手写二叉堆 Dijkstra'
         else:
+            all_paths = [g.dijkstra(i, strategy, mode, hour) for i in roots]
             matrix = [[dist[j] for j in roots] for dist, _ in all_paths]
             order, _, algorithm = tour(matrix, exact=method != 'heuristic')
         segments = []
@@ -159,7 +168,9 @@ class TravelService:
     def nearby(self, dest_id, start, radius, category, query):
         if not 0 <= radius <= 100000: raise ValueError('范围应为0至100000米')
         g = self.graph(dest_id)
-        ids = g.categories.get(category, set()) if category else set().union(*(g.categories.get(c, set()) for c in FACILITIES))
+        valid = FACILITIES + OSM_FACILITIES
+        if category and category not in valid: raise ValueError('未知设施类别')
+        ids = g.categories.get(category, set()) if category else set().union(*(g.categories.get(c, set()) for c in valid))
         if query.strip(): ids = set(ids) & g.index.find(query)
         dist, _ = g.dijkstra(start)
         result = [dict(g.nodes[i], distance=round(dist[i], 2)) for i in ids if dist[i] <= radius]
@@ -174,8 +185,12 @@ class TravelService:
         if full: result['content'] = d['content']
         return result
 
-    def diary_list(self, query, title, dest_id, sort, limit, user):
+    def diary_list(self, query, title, dest_id, sort, limit, user, destination='', page=1):
+        if page < 1: raise ValueError('页码应为正整数')
         filters = []
+        if destination.strip():
+            matches = self.dest_index.find(destination)
+            filters.append(set().union(*(self.dest_diaries.get(i, set()) for i in matches)))
         if query.strip(): filters.append(self.diary_index.find(query))
         if title: filters.append(self.title_index.get(title, set()))
         if dest_id: filters.append(self.dest_diaries.get(dest_id, set()))
@@ -185,7 +200,10 @@ class TravelService:
             for posting in filters[1:]: ids.intersection_update(posting)
         else:
             ids = self.diaries.keys()
-        selected = top_k((self.diaries[i] for i in ids), limit, key=lambda d: self.rank_key(d, sort, user, True))
+        offset = (page - 1) * limit
+        selected = [] if offset >= len(ids) else top_k(
+            (self.diaries[i] for i in ids), offset + limit,
+            key=lambda d: self.rank_key(d, sort, user, True))[offset:]
         return {'items': [self.diary_public(d) for d in selected], 'total': len(ids), 'algorithm': '精确标题哈希 / 内容倒排索引 + KMP 验证 + 堆 Top-K'}
 
     def diary_get(self, ident, user, count=True):
@@ -260,6 +278,7 @@ class TravelService:
         counts = {}
         for table in ('destinations', 'nodes', 'edges', 'users', 'diaries'):
             counts[table] = self.db.execute('SELECT COUNT(*) FROM ' + table).fetchone()[0]
-        counts['facility_types'] = len(FACILITIES)
-        counts['source'] = '固定种子生成的模拟数据；地图不是实地测绘'
+        counts['facility_types'] = self.db.execute("SELECT COUNT(DISTINCT category) FROM nodes WHERE category NOT IN ('建筑','路口')").fetchone()[0]
+        counts['osm_count'] = sum(bool(d.get('osm')) for d in self.destinations.values())
+        counts['source'] = '公共路网与课程模拟数据，非实时导航'
         return counts

@@ -186,6 +186,10 @@ class TextIndex:
         result = set(lists[0])
         for posting in lists[1:]:
             result.intersection_update(posting)
+        # A one- or two-character posting already proves an exact occurrence.
+        terms = [term for term in terms if len(term) > 2]
+        if not terms:
+            return result
         return {i for i in result if all(kmp(self.texts.get(i), term) >= 0 for term in terms)}
 
 
@@ -274,7 +278,10 @@ def tour(matrix, exact=True):
     n = len(matrix)
     if n <= 1:
         return [0, 0], 0, 'Held–Karp 精确解'
-    if exact and n <= 13:
+    if exact and n > 13:
+        from branch_bound import exact_cycle
+        return exact_cycle(matrix)
+    if exact:
         dp, parent = {}, {}
         for j in range(1, n):
             dp[(1 << (j - 1), j)] = matrix[0][j]

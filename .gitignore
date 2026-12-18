@@ -5,6 +5,9 @@ _build/
 _verification/
 _reference/
 旅游系统交付/
+旅游系统修订版/
+~$*
+models/
 *.zip
 .env
 .env.*
@@ -14,3 +17,17 @@ _reference/
 *.db
 *.db-wal
 *.db-shm
+*.doc
+*.docx
+*.wps
+*.pfx
+*.pem
+*.key
+*.secret
+*.local
+*私密*/
+*本地版*/
+*提交版*/
+*完善版*/
+source_code/secrets*
+**/credentials*.json
